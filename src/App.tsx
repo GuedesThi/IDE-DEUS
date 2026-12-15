@@ -5,6 +5,7 @@ import { CanvasView } from './components/CanvasView';
 import { CodeEditor } from './components/CodeEditor';
 import { ConsolePanel } from './components/ConsolePanel';
 import { FoldersPanel } from './components/FoldersPanel';
+import { SavesModal } from './components/SavesModal';
 import { TopBar } from './components/TopBar';
 import { INITIAL_DIAGNOSTICS, INITIAL_FOLDERS, INITIAL_WORLD_STATE } from './engine/initialWorld';
 import {
@@ -13,6 +14,14 @@ import {
   LEVEL_ONE_LESSONS,
   type LevelOneStep,
 } from './engine/levelOne';
+import {
+  createSaveEntry,
+  downloadSaveFile,
+  loadSavedWorlds,
+  parseImportedSave,
+  persistSavedWorlds,
+  type WorldSaveData,
+} from './engine/saveSystem';
 import type { DiagnosticItem, FolderId, WorldFolder, WorldVisualState } from './engine/types';
 import { renderHorizonCanvas } from './renderers/horizonCanvas';
 import { getOrbitBodyAtPoint, renderOrbitCanvas } from './renderers/orbitCanvas';
@@ -31,6 +40,8 @@ export function App() {
     'Universo vazio iniciado em Meu_Mundo.world',
   ]);
   const [showHistory, setShowHistory] = useState(false);
+  const [showSaves, setShowSaves] = useState(false);
+  const [saves, setSaves] = useState<WorldSaveData[]>(() => loadSavedWorlds());
   const [draggingHorizon, setDraggingHorizon] = useState(false);
   const lastDragPosRef = useRef<{ x: number; y: number } | null>(null);
   const [draggingRadar, setDraggingRadar] = useState(false);
@@ -127,6 +138,64 @@ export function App() {
     }
   };
 
+  const handleSaveNew = (name: string) => {
+    const entry = createSaveEntry(name, {
+      lessonStep,
+      code,
+      worldState,
+      folders,
+      historyLogs,
+    });
+    const nextSaves = [entry, ...saves];
+    setSaves(nextSaves);
+    persistSavedWorlds(nextSaves);
+    downloadSaveFile(entry);
+    soundEngine.playSuccess();
+    setDiagnostics([
+      {
+        id: `save-${Date.now()}`,
+        level: 'ok',
+        message: `save "${entry.name}" salvo e baixado em .world.json`,
+      },
+    ]);
+  };
+
+  const handleLoadSave = (save: WorldSaveData) => {
+    soundEngine.playExecute();
+    setCode(save.code);
+    setLessonStep(save.lessonStep);
+    setWorldState(save.worldState);
+    setFolders(save.folders);
+    setHistoryLogs(save.historyLogs);
+    setHasError(false);
+    setShowSaves(false);
+    setDiagnostics([
+      {
+        id: `load-${Date.now()}`,
+        level: 'ok',
+        message: `save "${save.name}" carregado com sucesso`,
+      },
+    ]);
+  };
+
+  const handleDeleteSave = (id: string) => {
+    const nextSaves = saves.filter((s) => s.id !== id);
+    setSaves(nextSaves);
+    persistSavedWorlds(nextSaves);
+  };
+
+  const handleImportJson = (jsonText: string): boolean => {
+    const imported = parseImportedSave(jsonText);
+    if (!imported) return false;
+
+    const nextSaves = [imported, ...saves];
+    setSaves(nextSaves);
+    persistSavedWorlds(nextSaves);
+    handleLoadSave(imported);
+    soundEngine.playSuccess();
+    return true;
+  };
+
   const handleActionLog = (label: string) => {
     soundEngine.playKeyClick();
     if (label === 'HISTÓRICO') {
@@ -157,8 +226,10 @@ export function App() {
     <div className="ide-shell">
       <TopBar
         onExecute={handleExecute}
-        onToggleMute={handleToggleMute}
-        muted={muted}
+        onOpenSaves={() => {
+          soundEngine.playKeyClick();
+          setShowSaves(true);
+        }}
         onActionClick={handleActionLog}
       />
 
@@ -415,6 +486,20 @@ export function App() {
             ))}
           </div>
         </div>
+      )}
+
+      {showSaves && (
+        <SavesModal
+          saves={saves}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          onSaveNew={handleSaveNew}
+          onLoadSave={handleLoadSave}
+          onDownloadSave={downloadSaveFile}
+          onDeleteSave={handleDeleteSave}
+          onImportJson={handleImportJson}
+          onClose={() => setShowSaves(false)}
+        />
       )}
 
       <BottomDock onSlotClick={(idx) => handleActionLog(`ATALHO_${idx}`)} />

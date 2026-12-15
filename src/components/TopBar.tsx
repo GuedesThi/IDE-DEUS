@@ -1,11 +1,10 @@
 interface TopBarProps {
   onExecute: () => void;
-  onToggleMute: () => void;
-  muted: boolean;
+  onOpenSaves: () => void;
   onActionClick: (label: string) => void;
 }
 
-export function TopBar({ onExecute, onToggleMute, muted, onActionClick }: TopBarProps) {
+export function TopBar({ onExecute, onOpenSaves, onActionClick }: TopBarProps) {
   return (
     <header className="top-bar">
       <button type="button" className="top-btn filled" onClick={() => onActionClick('ARQUIVOS')}>
@@ -18,8 +17,8 @@ export function TopBar({ onExecute, onToggleMute, muted, onActionClick }: TopBar
         DELETAR
       </button>
       <div className="top-title">Meu_Mundo.world</div>
-      <button type="button" className="top-btn filled" onClick={onToggleMute}>
-        {muted ? 'SOM: MUDO' : 'CONFIGURAÇÕES'}
+      <button type="button" className="top-btn filled" onClick={onOpenSaves}>
+        SALVAR/SAVES
       </button>
     </header>
   );
