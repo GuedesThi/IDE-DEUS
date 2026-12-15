@@ -94,11 +94,11 @@ export function CanvasView({
     };
   }, [renderFn]);
 
-  const getLocalCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+  const getLocalCoords = (clientX: number, clientY: number, el: HTMLCanvasElement) => {
+    const rect = el.getBoundingClientRect();
     return {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
+      x: clientX - rect.left,
+      y: clientY - rect.top,
       width: rect.width,
       height: rect.height,
     };
@@ -108,11 +108,18 @@ export function CanvasView({
     <canvas
       ref={canvasRef}
       className="canvas-fill"
-      style={{ cursor: cursorStyle }}
+      style={{
+        cursor: cursorStyle,
+        touchAction: onCanvasMouseDown || onCanvasMouseMove ? 'none' : 'auto',
+      }}
       onMouseDown={
         onCanvasMouseDown
           ? (e) => {
-              const { x, y, width, height } = getLocalCoords(e);
+              const { x, y, width, height } = getLocalCoords(
+                e.clientX,
+                e.clientY,
+                e.currentTarget,
+              );
               onCanvasMouseDown(x, y, width, height);
             }
           : undefined
@@ -120,13 +127,46 @@ export function CanvasView({
       onMouseMove={
         onCanvasMouseMove
           ? (e) => {
-              const { x, y, width, height } = getLocalCoords(e);
+              const { x, y, width, height } = getLocalCoords(
+                e.clientX,
+                e.clientY,
+                e.currentTarget,
+              );
               onCanvasMouseMove(x, y, width, height, timeSecRef.current);
             }
           : undefined
       }
       onMouseUp={onCanvasMouseUp}
       onMouseLeave={onCanvasMouseLeave}
+      onTouchStart={
+        onCanvasMouseDown
+          ? (e) => {
+              const touch = e.touches[0];
+              if (!touch) return;
+              const { x, y, width, height } = getLocalCoords(
+                touch.clientX,
+                touch.clientY,
+                e.currentTarget,
+              );
+              onCanvasMouseDown(x, y, width, height);
+            }
+          : undefined
+      }
+      onTouchMove={
+        onCanvasMouseMove
+          ? (e) => {
+              const touch = e.touches[0];
+              if (!touch) return;
+              const { x, y, width, height } = getLocalCoords(
+                touch.clientX,
+                touch.clientY,
+                e.currentTarget,
+              );
+              onCanvasMouseMove(x, y, width, height, timeSecRef.current);
+            }
+          : undefined
+      }
+      onTouchEnd={onCanvasMouseUp}
       onDoubleClick={onCanvasDoubleClick}
       onWheel={
         onCanvasWheel
@@ -139,7 +179,11 @@ export function CanvasView({
       onClick={
         onCanvasClick
           ? (e) => {
-              const { x, y, width, height } = getLocalCoords(e);
+              const { x, y, width, height } = getLocalCoords(
+                e.clientX,
+                e.clientY,
+                e.currentTarget,
+              );
               onCanvasClick(x, y, width, height, timeSecRef.current);
             }
           : undefined
