@@ -10,7 +10,10 @@ Este repositório contém o jogo **IDE de Deus**, um simulador/puzzle em formato
 
 ## Idioma e Conteúdo
 - **100% PT-BR** em toda a interface, mensagens de console, diagnósticos, missões e na linguagem fictícia `index.genesis`.
-- **Regras da linguagem `index.genesis`:** identificadores e funções com mais de uma palavra devem sempre usar `snake_case` com `_` (ex.: `estrela_sol`, `criar_estrela`, `criar_planeta`, `planeta_terra`, `muita_chuva`).
+- **Regras da linguagem `index.genesis`:**
+  - **Classes** começam com inicial maiúscula (`PascalCase`: `Estrela`, `Planeta`).
+  - **Variáveis, instâncias e funções** com mais de uma palavra usam `snake_case` com `_` (ex.: `estrela_sol`, `criar_estrela`, `criar_planeta`, `planeta_terra`, `muita_chuva`).
+  - O editor usa fonte estilo terminal Linux/Matrix (`--font-terminal`), comentários em cinza escuro (`#63636e`), cursor bloco verde neon (`#27ff6b`) e destaque de sintaxe na paleta da IDE.
 - Nomes de arquivos e símbolos internos de código (TypeScript) devem ser em inglês técnico claro; textos exibidos ao jogador devem ser em PT-BR.
 
 ## Regras de Arquitetura
