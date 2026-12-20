@@ -130,6 +130,124 @@ function renderSolarFirePixelMap(
   );
 }
 
+function getContinentVal(sx: number, sy: number): number {
+  return (
+    Math.sin(sx * 0.28 + Math.cos(sy * 0.22) * 1.4) * 0.45 +
+    Math.cos(sy * 0.31 - sx * 0.19) * 0.35 +
+    Math.sin((sx + sy) * 0.52) * 0.2
+  );
+}
+
+function drawEarthLifeRadarSilhouettes(
+  ctx: CanvasRenderingContext2D,
+  cols: number,
+  rows: number,
+  cellW: number,
+  cellH: number,
+  panX: number,
+  panY: number,
+  zoom: number,
+  seed: number,
+  state: WorldVisualState,
+  timeSec: number,
+): void {
+  if (!state.hasOcean) return;
+
+  const waterSpots: Array<{ x: number; y: number }> = [];
+  const landSpots: Array<{ x: number; y: number }> = [];
+
+  for (let r = 2; r < rows - 3; r += 2) {
+    for (let c = 2; c < cols - 2; c += 2) {
+      const sx = (c - panX) / zoom + seed * 0.17;
+      const sy = (r - panY) / zoom + seed * 0.11;
+      const val = getContinentVal(sx, sy);
+      const px = (c + 0.5) * cellW;
+      const py = (r + 0.5) * cellH;
+      if (val <= -0.05) {
+        waterSpots.push({ x: px, y: py });
+      } else if (val >= 0.16) {
+        landSpots.push({ x: px, y: py });
+      }
+    }
+  }
+
+  // Cyanobacteria / micro-life glowing specks in water
+  if (state.hasMicroLife && waterSpots.length > 0) {
+    const step = Math.max(1, Math.floor(waterSpots.length / 8));
+    for (let i = 0; i < waterSpots.length; i += step) {
+      const sp = waterSpots[i];
+      const pulse = 0.55 + 0.45 * Math.sin(timeSec * 3 + i);
+      ctx.fillStyle = `rgba(103, 232, 249, ${pulse.toFixed(2)})`;
+      ctx.fillRect(sp.x - 1.5, sp.y - 1.5, 3, 3);
+    }
+  }
+
+  // Marine life silhouettes (tiny pixel fish/trilobites) in water
+  if (state.hasMarineLife && waterSpots.length > 0) {
+    const count = Math.min(6, waterSpots.length);
+    for (let i = 0; i < count; i++) {
+      const sp = waterSpots[Math.floor((i * waterSpots.length) / count)];
+      const swimX = sp.x + Math.sin(timeSec * 1.6 + i * 1.7) * 5;
+      const swimY = sp.y + Math.cos(timeSec * 1.1 + i) * 2;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(swimX - 3, swimY - 1.5, 5, 3);
+      ctx.fillRect(swimX - 5, swimY - 2.5, 2, 1.5);
+      ctx.fillRect(swimX - 5, swimY + 1, 2, 1.5);
+    }
+  }
+
+  // Prehistoric vegetation / fern clusters on land
+  if (state.vegetationCoverage > 0 && landSpots.length > 0) {
+    const step = Math.max(1, Math.floor(landSpots.length / 9));
+    for (let i = 0; i < landSpots.length; i += step) {
+      const sp = landSpots[i];
+      ctx.fillStyle = '#bbf7d0';
+      ctx.fillRect(sp.x - 2.5, sp.y - 3, 5, 2.5);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(sp.x - 1, sp.y - 0.5, 2, 3);
+    }
+  }
+
+  // Amphibians on land
+  if (state.hasAmphibians && landSpots.length > 0) {
+    const sp = landSpots[Math.floor(landSpots.length * 0.25)];
+    const hopX = sp.x + Math.sin(timeSec * 2 + 1) * 3;
+    ctx.fillStyle = '#bef264';
+    ctx.fillRect(hopX - 2.5, sp.y - 1.5, 5, 2.5);
+    ctx.fillRect(hopX + 2, sp.y - 2.5, 2, 2);
+  }
+
+  // Herbivore dinosaur (Brachiosaurus) pixel silhouette on land
+  if (state.hasHerbivoreDino && landSpots.length > 0) {
+    const count = Math.min(2, landSpots.length);
+    for (let i = 0; i < count; i++) {
+      const sp = landSpots[Math.floor(((i + 0.4) * landSpots.length) / (count + 0.5))];
+      const wx = sp.x + Math.sin(timeSec * 0.8 + i) * 3;
+      const wy = sp.y;
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(wx - 4, wy - 2, 6, 3); // body
+      ctx.fillRect(wx + 1, wy - 6, 2, 5); // long neck
+      ctx.fillRect(wx + 2, wy - 7, 3, 2); // head
+      ctx.fillRect(wx - 6, wy - 1, 2, 1.5); // tail
+      ctx.fillRect(wx - 3, wy + 1, 1.5, 2); // leg
+      ctx.fillRect(wx, wy + 1, 1.5, 2); // leg
+    }
+  }
+
+  // Carnivore dinosaur (T-Rex) pixel silhouette on land
+  if (state.hasCarnivoreDino && landSpots.length > 0) {
+    const sp = landSpots[Math.floor(landSpots.length * 0.72)];
+    const wx = sp.x - Math.sin(timeSec * 1.1) * 4;
+    const wy = sp.y;
+    ctx.fillStyle = '#ff2474';
+    ctx.fillRect(wx - 3, wy - 3, 5, 3.5); // torso
+    ctx.fillRect(wx - 5, wy - 5.5, 4, 2.5); // head
+    ctx.fillRect(wx + 2, wy - 2, 3, 1.5); // tail
+    ctx.fillRect(wx - 2, wy + 0.5, 1.5, 2.5); // leg
+    ctx.fillRect(wx + 0.5, wy + 0.5, 1.5, 2.5); // leg
+  }
+}
+
 function renderPlanetSurfacePixelMap(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -189,16 +307,30 @@ function renderPlanetSurfacePixelMap(
       }
 
       // Organic multi-octave noise for continents & oceans
-      const continentVal =
-        Math.sin(sx * 0.28 + Math.cos(sy * 0.22) * 1.4) * 0.45 +
-        Math.cos(sy * 0.31 - sx * 0.19) * 0.35 +
-        Math.sin((sx + sy) * 0.52) * 0.2;
+      const continentVal = getContinentVal(sx, sy);
 
       if (isEarth) {
+        if (state.activeFolder === 'planetaTerra' && !state.hasOcean) {
+          const isMagma = continentVal > -0.05;
+          const ch = isMagma
+            ? LAND_CHARS[Math.abs((c * 5 + r * 7) % LAND_CHARS.length)]
+            : '.';
+          ctx.fillStyle = continentVal > 0.25 ? '#ff5722' : isMagma ? '#b45309' : '#451a03';
+          ctx.fillText(ch, (c + 0.5) * cellW, (r + 0.5) * cellH);
+          continue;
+        }
+
         const isLand = continentVal > 0.05;
         if (isLand) {
           const landIdx = Math.abs(Math.floor((c * 5 + r * 9 + continentVal * 10) % LAND_CHARS.length));
-          ctx.fillStyle = continentVal > 0.38 ? '#27ff6b' : '#16a34a';
+          const lush = state.earthEra === 'paleozoico' || state.earthEra === 'mesozoico';
+          ctx.fillStyle = lush
+            ? continentVal > 0.28
+              ? '#27ff6b'
+              : '#16a34a'
+            : continentVal > 0.38
+              ? '#4ade80'
+              : '#854d0e';
           ctx.fillText(LAND_CHARS[landIdx], (c + 0.5) * cellW, (r + 0.5) * cellH);
         } else {
           const waterIdx = Math.abs(
@@ -229,10 +361,36 @@ function renderPlanetSurfacePixelMap(
     }
   }
 
+  if (isEarth) {
+    drawEarthLifeRadarSilhouettes(
+      ctx,
+      cols,
+      rows,
+      cellW,
+      cellH,
+      panX,
+      panY,
+      zoom,
+      seed,
+      state,
+      timeSec,
+    );
+  }
+
   drawCrosshair(ctx, width, height, state, timeSec);
 
+  const eraLabelMap: Record<string, string> = {
+    primordial: 'TERRA PRIMORDIAL',
+    hadeano: 'HADEANO/ARQUEANO',
+    proterozoico: 'PROTEROZOICO',
+    paleozoico: 'PALEOZOICO',
+    mesozoico: 'DINOSSAUROS',
+  };
+
   const label = isEarth
-    ? `TERRA | CONTINENTES & ÁGUA | ${state.radarZoom.toFixed(1)}x`
+    ? state.activeFolder === 'planetaTerra'
+      ? `TERRA | ${eraLabelMap[state.earthEra] ?? 'EVOLUÇÃO'} | ${state.radarZoom.toFixed(1)}x`
+      : `TERRA | CONTINENTES & ÁGUA | ${state.radarZoom.toFixed(1)}x`
     : `${planetName.toUpperCase()} | SUPERFÍCIE | ${state.radarZoom.toFixed(1)}x`;
 
   drawStatusBadge(

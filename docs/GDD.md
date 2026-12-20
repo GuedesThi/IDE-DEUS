@@ -3,43 +3,43 @@
 ## 1. Visão Geral
 - **Título:** IDE de Deus (`Meu_Mundo.world`)
 - **Gênero:** Puzzle / Simulação em formato de IDE retrô-futurista
-- **Plataforma inicial:** Web (desktop browser), com arquitetura limpa para futura adaptação desktop/mobile.
-- **Idioma:** 100% PT-BR.
+- **Plataforma:** Web responsiva (Desktop e Mobile com suporte a mouse e touch)
+- **Idioma:** 100% PT-BR
 
-## 2. Fantasia e Estética
-O jogador opera uma interface de desenvolvimento divina de alto contraste (preto puro, bordas magenta, barras de status amarelas e monitores verdes/ciano), escrevendo e corrigindo código em uma linguagem fictícia em português (`index.genesis`) para criar o Sistema Solar, o clima, a vegetação e a vida.
+## 2. Fantasia, Linguagem e Estética
+O jogador opera uma IDE divina de alto contraste (fundo preto `#000000`, bordas magenta `#E91E63`, destaques âmbar `#F5B82E`, telemetria ciano/verde `#00C4C7`, `#27FF6B`), programando na linguagem própria **`index.genesis`** através de blocos clicáveis e edição direta no terminal.
 
-### Layout Principal (baseado no conceito visual)
-1. **Barra Superior:** `ARQUIVOS`, `EXECUTAR`, `DELETAR`, título `Meu_Mundo.world`, `NOVAS FUNÇÕES`, `TERMINAL`, `MAPA`, `CONFIGURAÇÕES`.
-2. **Editor Principal (`index.genesis`):** mostra o arquivo da pasta ativa (ex.: `/clima`, `/sistemaSolar`, `/vegetação`), com edição de texto + snippets clicáveis + sliders de propriedades.
-3. **Esfera de Telemetria / Horizonte 2D:** indicador visual do planeta/clima atual (céu ciano, solo verde, inclinação, nuvens, chuva).
-4. **Monitor ASCII / Radar:** grade matricial verde com mira amarela exibindo densidade/atividade dos elementos ativos.
-5. **Console de Diagnóstico + `HISTÓRICO`:** status geral (`O PROGRAMA ESTÁ RODANDO SEM NENHUM ERRO.....` ou alertas) e linhas de diagnóstico com barras amarelas (ex.: *"a var arvore precisa de mais var sol e var agua"*).
-6. **Pastas Mais Usadas:** lista rápida de módulos do mundo (`/sistemaSolar`, `/clima`, `/vegetação`, `/animais`, `/seresHumanos`) com status de conclusão.
-7. **Visualizador Orbital 2D:** sistema solar em perspectiva 2D com órbitas magenta, planetas verdes e etiquetas em Unidades Astronômicas (`0.39 UA`, `1.00 UA`, `9.58 UA`, etc.).
-8. **Dock Inferior:** atalhos rápidos em blocos magenta e amarelo.
+### Regras da Linguagem `index.genesis`
+- **Classes:** inicial maiúscula (`Estrela`, `Planeta`).
+- **Variáveis e funções:** `snake_case` com `_` (`estrela_sol`, `criar_estrela`, `criar_planeta`, `planeta_terra`).
+- **Métodos de edição dinâmica:** `estrela_sol.massa(1.0)` e `planeta_<nome>.orbita(1.00 UA)`.
+- **Visual do terminal:** fonte Linux/Matrix (`--font-terminal`), comentários em cinza escuro (`#63636e`), cursor bloco verde neon piscando sem atraso e syntax highlighting por tipo de token.
 
-## 3. Core Loop (Campanha Guiada)
-1. O jogador seleciona uma pasta com bug ou objetivo pendente (ex.: `/sistemaSolar`, `/clima`, `/vegetação`).
-2. Lê os diagnósticos no console para entender o que falta ou está quebrado.
-3. Edita o código `index.genesis` (digitando, usando snippets clicáveis ou ajustando sliders em `<estilo>`).
-4. Clica em **EXECUTAR**: o interpretador avalia o código, toca o som de execução/sucesso/erro, atualiza os 3 visualizadores 2D e verifica os critérios da missão.
-5. Ao concluir, a pasta é marcada como `(finalizado)` e desbloqueia a próxima etapa da criação.
+### Layout Principal
+1. **Barra Superior (`TopBar`):** `ARQUIVOS`, `EXECUTAR`, `DELETAR`, título `Meu_Mundo.world` e `SALVAR/SAVES`.
+2. **Editor `index.genesis (/sistemaSolar)`:** banner da etapa atual, botões construtores de blocos, botões `Remover último bloco` e `Remover linha atual`, e terminal editável.
+3. **Esfera de Telemetria 2D:**
+   - **Vácuo inicial:** espaço escuro com estrelas distantes em parallax.
+   - **Sem astro focado (com astros criados):** visão de longe do Sistema Solar com o Sol e todos os planetas orbitando em suas cores reais.
+   - **Sol focado:** bola de fogo pulsante em espaço escuro.
+   - **Planeta focado:** horizonte nas cores reais do planeta com o Sol no céu (tamanho aparente proporcional à distância em UA).
+   - **Controles:** arrastar (mouse/touch) gira a visão e atualiza os números ao redor; scroll dá zoom (`0.4x`–`3.0x`); duplo clique centraliza.
+4. **Mapa de Pixels ASCII:**
+   - **Sol focado:** ondas de fogo/plasma em caracteres ASCII.
+   - **Planeta focado:** superfície em caracteres (ex.: Terra com continentes verdes e água azul-ciano; Marte, Vênus, Mercúrio e gigantes gasosos com padrões próprios).
+   - **Controles:** arrastar (mouse/touch) move o mapa e a mira `+` acompanha a direção; ao soltar, a mira retoma movimento autônomo; scroll dá zoom (`0.5x`–`3.0x`); etiqueta de status com fundo escuro legível.
+5. **Console de Diagnóstico + `HISTÓRICO`:** status em PT-BR e modal de log de execuções.
+6. **Módulos do Universo:** `/sistemaSolar` ativo no Nível 1; `/clima`, `/vegetação`, `/animais` e `/seresHumanos` bloqueados para os próximos níveis.
+7. **GPS Orbital 2D:** exibe o Sol e planetas em órbita. Hover mostra o nome; clique alterna foco nos visores e exibe `[ Terminal ]` para gerar comando de edição do astro selecionado.
+8. **Dock Inferior:** atalhos visuais rápidos.
 
-## 4. Áudio (Web Audio API)
-Sons procedurais sintetizados sem arquivos externos:
-- Clique sutil de tecla mecânica/terminal ao digitar ou clicar em snippets.
-- Som de compilação/execução ao clicar em `EXECUTAR`.
-- Bipe grave de erro quando há falha de sintaxe ou regra da missão.
-- Acorde/bipe positivo quando uma missão é concluída.
-- Botão de mudo/volume em `CONFIGURAÇÕES`.
+## 3. Campanha e Sistema de Saves
+- **Nível 1 (Formar o Sistema Solar):**
+  1. **Etapa 1/3:** criar o Sol (`estrela_sol`). Limite estável no Sistema Solar: massa `<= 2.50`.
+  2. **Etapa 2/3:** criar os 4 planetas rochosos (`Mercúrio`, `Vênus`, `Terra`, `Marte`).
+  3. **Etapa 3/3:** criar os 4 gigantes (`Júpiter`, `Saturno`, `Urano`, `Netuno`).
+- **Sistema de Saves (`SALVAR/SAVES`):** lista persistida em `localStorage`, exportação automática para arquivo `.world.json` no PC, importação de arquivo `.json` e controle de mudo do áudio (`SOM: ATIVO / MUDO`).
+- **Áudio:** Web Audio API procedural (clique de tecla, execução, erro e acorde de sucesso).
 
-## 5. Escopo da Versão 0.1 (MVP)
-- **Fatia 0:** Estrutura Vite + React + TS + layout completo da IDE fiel ao conceito visual.
-- **Fatia 1:** Interpretador `index.genesis` (variáveis, blocos `<estilo>...</estilo>`, condicionais simples `se ... senão ...`, funções `mostrar(...)` e `alertar.pensamentoDoHumano(...)`) + editor híbrido + console de diagnóstico.
-- **Fatia 2:** 3 visualizadores Canvas 2D animados e reativos ao estado do mundo (Órbita em UA, Esfera de Horizonte/Clima e Radar ASCII).
-- **Fatia 3:** Primeiras 3 missões jogáveis da campanha + sistema de áudio procedural:
-  1. **`/sistemaSolar`:** estabilizar a órbita da Terra em `1.00 UA` e ativar os planetas principais.
-  2. **`/clima`:** configurar `chuva` (velocidade/tamanho) e `muitaChuva = chuva * 5000` para disparar `ceuNublado + muitaChuva` e o pensamento humano.
-  3. **`/vegetação`:** resolver o diagnóstico *"a var arvore precisa de mais var sol e var agua"* equilibrando os parâmetros.
-- **Fora do escopo v0.1:** salvamento em nuvem, backend, gráficos 3D (WebGL/Three.js), empacotamento desktop/mobile.
+## 4. Próximos Níveis (Planejado)
+- **Nível 2+:** desbloquear o interior dos planetas (`/clima`, `/vegetação`, `/animais`, `/seresHumanos`).

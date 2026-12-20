@@ -1,17 +1,22 @@
 import { Fragment, type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
-import {
-  type GenesisBlockOption,
-  type LessonInfo,
-  STEP_1_BLOCKS,
-  STEP_2_BLOCKS,
-  STEP_3_BLOCKS,
-} from '../engine/levelOne';
+import type { GenesisBlockOption } from '../engine/levelOne';
+
+export interface EditorLessonDisplay {
+  step: number;
+  totalSteps: number;
+  completed: boolean;
+  title: string;
+  instruction: string;
+}
 
 interface CodeEditorProps {
   fileName: string;
   code: string;
-  lesson: LessonInfo;
+  lesson: EditorLessonDisplay;
+  availableBlocks: GenesisBlockOption[];
+  nextLevelLabel?: string;
+  onGoToNextLevel?: () => void;
   onAddBlock: (codeLine: string) => void;
   onUndoBlock: () => void;
   onRemoveLine: (lineIndex: number) => void;
@@ -24,17 +29,41 @@ interface CaretPos {
   visible: boolean;
 }
 
-function getBlocksForStep(step: LessonInfo['step']): GenesisBlockOption[] {
-  if (step === 1) return STEP_1_BLOCKS;
-  if (step === 2) return STEP_2_BLOCKS;
-  if (step === 3) return STEP_3_BLOCKS;
-  return [];
-}
-
 interface Segment {
   text: string;
   cls?: string;
 }
+
+const GENESIS_CLASSES = new Set([
+  'Estrela',
+  'Planeta',
+  'Satelite',
+  'Geologia',
+  'Atmosfera',
+  'Clima',
+  'Vida',
+  'Fauna',
+  'Vegetacao',
+  'Dinossauro',
+]);
+
+const GENESIS_FUNCS = new Set([
+  'criar_estrela',
+  'criar_planeta',
+  'massa',
+  'orbita',
+  'criar_satelite',
+  'inclinacao',
+  'resfriar_crosta',
+  'criar_atmosfera',
+  'criar_chuva',
+  'criar_vida',
+  'liberar_oxigenio',
+  'criar_fauna',
+  'criar_vegetacao',
+  'configurar_clima',
+  'criar_dinossauro',
+]);
 
 function tokenizeLineToSegments(line: string): Segment[] {
   if (line.trimStart().startsWith('//')) {
@@ -42,7 +71,7 @@ function tokenizeLineToSegments(line: string): Segment[] {
   }
 
   const tokenRegex =
-    /("[^"]*"|\/\/.*$|\b(?:Estrela|Planeta)\b|\b(?:criar_estrela|criar_planeta|massa|orbita)\b|\b\d+(?:[.,]\d+)?(?:\s*UA)?\b|\b(?:sim|nao|não)\b|[>=():,.])/g;
+    /("[^"]*"|\/\/.*$|\b(?:Estrela|Planeta|Satelite|Geologia|Atmosfera|Clima|Vida|Fauna|Vegetacao|Dinossauro)\b|\b(?:criar_estrela|criar_planeta|massa|orbita|criar_satelite|inclinacao|resfriar_crosta|criar_atmosfera|criar_chuva|criar_vida|liberar_oxigenio|criar_fauna|criar_vegetacao|configurar_clima|criar_dinossauro)\b|\b\d+(?:[.,]\d+)?(?:\s*(?:UA|%))?|\b(?:sim|nao|não)\b|[>=():,.])/g;
 
   const segments: Segment[] = [];
   let lastIndex = 0;
@@ -60,9 +89,9 @@ function tokenizeLineToSegments(line: string): Segment[] {
       cls = 'code-comment';
     } else if (tok.startsWith('"')) {
       cls = 'tok-string';
-    } else if (tok === 'Estrela' || tok === 'Planeta') {
+    } else if (GENESIS_CLASSES.has(tok)) {
       cls = 'tok-class';
-    } else if (tok.startsWith('criar_') || tok === 'massa' || tok === 'orbita') {
+    } else if (GENESIS_FUNCS.has(tok)) {
       cls = 'tok-func';
     } else if (/^\d/.test(tok) || tok === 'sim' || tok === 'nao' || tok === 'não') {
       cls = 'tok-number';
@@ -85,6 +114,9 @@ export function CodeEditor({
   fileName,
   code,
   lesson,
+  availableBlocks,
+  nextLevelLabel,
+  onGoToNextLevel,
   onAddBlock,
   onUndoBlock,
   onRemoveLine,
@@ -97,8 +129,6 @@ export function CodeEditor({
   const [caretIndex, setCaretIndex] = useState(0);
   const [hasSelection, setHasSelection] = useState(false);
   const [caret, setCaret] = useState<CaretPos>({ top: 0, left: 0, visible: false });
-
-  const availableBlocks = getBlocksForStep(lesson.step);
 
   const syncSelectionFromTextarea = useCallback((el?: HTMLTextAreaElement | null) => {
     const textarea = el ?? textareaRef.current;
@@ -199,13 +229,27 @@ export function CodeEditor({
       <div className="mission-banner">
         <div className="mission-title-row">
           <span className="mission-title">{lesson.title}</span>
-          <span className={`mission-badge ${lesson.step === 4 ? 'done' : 'pending'}`}>
-            {lesson.step === 4 ? 'CONCLUÍDO' : `ETAPA ${lesson.step}/3`}
+          <span className={`mission-badge ${lesson.completed ? 'done' : 'pending'}`}>
+            {lesson.completed ? 'CONCLUÍDO' : `ETAPA ${lesson.step}/${lesson.totalSteps}`}
           </span>
         </div>
         <div className="mission-objective">{lesson.instruction}</div>
 
         <div className="builder-bar">
+          {lesson.completed && onGoToNextLevel && nextLevelLabel && (
+            <div className="builder-row">
+              <button
+                type="button"
+                className="snippet-btn"
+                onClick={() => {
+                  soundEngine.playKeyClick();
+                  onGoToNextLevel();
+                }}
+              >
+                {nextLevelLabel}
+              </button>
+            </div>
+          )}
           {availableBlocks.length > 0 && (
             <div className="builder-row">
               {availableBlocks.map((block) => {

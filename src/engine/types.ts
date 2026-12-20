@@ -1,9 +1,17 @@
 export type FolderId =
   | 'sistemaSolar'
+  | 'planetaTerra'
   | 'clima'
   | 'vegetacao'
   | 'animais'
   | 'seresHumanos';
+
+export type EarthEra =
+  | 'primordial'
+  | 'hadeano'
+  | 'proterozoico'
+  | 'paleozoico'
+  | 'mesozoico';
 
 export interface WorldFolder {
   id: FolderId;
@@ -53,4 +61,17 @@ export interface WorldVisualState {
   radarCrosshairY: number;
   humanThought: string | null;
   planets: PlanetData[];
+  hasMoon: boolean;
+  earthAxisStable: boolean;
+  earthEra: EarthEra;
+  earthTemperatureC: number;
+  oxygenLevel: number;
+  vegetationCoverage: number;
+  hasOcean: boolean;
+  hasMicroLife: boolean;
+  hasMarineLife: boolean;
+  hasAmphibians: boolean;
+  hasHerbivoreDino: boolean;
+  hasCarnivoreDino: boolean;
+  dinosaursActive: boolean;
 }

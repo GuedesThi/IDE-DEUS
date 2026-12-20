@@ -182,6 +182,7 @@ body,
 
 /* Center Top: Horizon Sphere */
 .horizon-panel {
+  position: relative;
   grid-column: 2;
   grid-row: 1;
   align-items: center;
@@ -191,9 +192,14 @@ body,
 
 /* Right Top: ASCII Radar */
 .radar-panel {
+  position: relative;
   grid-column: 3;
   grid-row: 1;
   padding: 6px;
+}
+
+.mobile-touch-toggle {
+  display: none;
 }
 
 /* Bottom Row */
@@ -913,6 +919,30 @@ body,
 
   .radar-panel {
     height: 240px;
+  }
+
+  .mobile-touch-toggle {
+    display: inline-flex;
+    align-items: center;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 6;
+    background: rgba(0, 0, 0, 0.85);
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+
+  .mobile-touch-toggle.active {
+    color: #000000;
+    background: var(--amber);
+    border-color: var(--amber);
   }
 
   .orbit-panel {
