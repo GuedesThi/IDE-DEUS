@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from './audio/soundEngine';
 import { BottomDock } from './components/BottomDock';
 import { CanvasView } from './components/CanvasView';
@@ -13,7 +13,17 @@ import {
   INITIAL_GENESIS_CODE,
   LEVEL_ONE_LESSONS,
   type LevelOneStep,
+  STEP_1_BLOCKS,
+  STEP_2_BLOCKS,
+  STEP_3_BLOCKS,
 } from './engine/levelOne';
+import {
+  evaluateGenesisLevelTwo,
+  getBlocksForLevelTwoStep,
+  INITIAL_LEVEL_TWO_CODE,
+  LEVEL_TWO_LESSONS,
+  type LevelTwoStep,
+} from './engine/levelTwo';
 import {
   createSaveEntry,
   downloadSaveFile,
@@ -31,6 +41,7 @@ export function App() {
   const [folders, setFolders] = useState<WorldFolder[]>(INITIAL_FOLDERS);
   const [activeFolderId, setActiveFolderId] = useState<FolderId>('sistemaSolar');
   const [lessonStep, setLessonStep] = useState<LevelOneStep>(1);
+  const [levelTwoStep, setLevelTwoStep] = useState<LevelTwoStep>(1);
   const [code, setCode] = useState<string>(INITIAL_GENESIS_CODE);
   const [worldState, setWorldState] = useState<WorldVisualState>(INITIAL_WORLD_STATE);
   const [diagnostics, setDiagnostics] = useState<DiagnosticItem[]>(INITIAL_DIAGNOSTICS);
@@ -46,8 +57,87 @@ export function App() {
   const lastDragPosRef = useRef<{ x: number; y: number } | null>(null);
   const [draggingRadar, setDraggingRadar] = useState(false);
   const lastRadarPosRef = useRef<{ x: number; y: number } | null>(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 960px)').matches : false,
+  );
+  const [horizonTouchExplore, setHorizonTouchExplore] = useState(false);
+  const [radarTouchExplore, setRadarTouchExplore] = useState(false);
 
-  const currentLesson = LEVEL_ONE_LESSONS[lessonStep];
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 960px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const isLevelTwo = activeFolderId === 'planetaTerra';
+
+  const currentLesson = isLevelTwo
+    ? {
+        step: levelTwoStep,
+        totalSteps: 5,
+        completed: levelTwoStep === 6,
+        title: LEVEL_TWO_LESSONS[levelTwoStep].title,
+        instruction: LEVEL_TWO_LESSONS[levelTwoStep].instruction,
+      }
+    : {
+        step: lessonStep,
+        totalSteps: 3,
+        completed: lessonStep === 4,
+        title: LEVEL_ONE_LESSONS[lessonStep].title,
+        instruction: LEVEL_ONE_LESSONS[lessonStep].instruction,
+      };
+
+  const availableBlocks = isLevelTwo
+    ? getBlocksForLevelTwoStep(levelTwoStep)
+    : lessonStep === 1
+      ? STEP_1_BLOCKS
+      : lessonStep === 2
+        ? STEP_2_BLOCKS
+        : lessonStep === 3
+          ? STEP_3_BLOCKS
+          : [];
+
+  const handleSelectFolder = (targetId: FolderId) => {
+    if (targetId === activeFolderId) return;
+    soundEngine.playKeyClick();
+
+    const updatedFolders = folders.map((f) =>
+      f.id === activeFolderId ? { ...f, code } : f,
+    );
+    const targetFolder = updatedFolders.find((f) => f.id === targetId);
+    const nextCode =
+      targetFolder && targetFolder.code.trim()
+        ? targetFolder.code
+        : targetId === 'planetaTerra'
+          ? INITIAL_LEVEL_TWO_CODE
+          : INITIAL_GENESIS_CODE;
+
+    setFolders(updatedFolders);
+    setActiveFolderId(targetId);
+    setCode(nextCode);
+    setHasError(false);
+
+    setWorldState((prev) => ({
+      ...prev,
+      activeFolder: targetId,
+      focusedBody: targetId === 'planetaTerra' ? 'Terra' : prev.focusedBody,
+      inspectActive: targetId === 'planetaTerra' ? true : prev.inspectActive,
+    }));
+
+    const lessonInfo =
+      targetId === 'planetaTerra'
+        ? LEVEL_TWO_LESSONS[levelTwoStep]
+        : LEVEL_ONE_LESSONS[lessonStep];
+    setDiagnostics([
+      {
+        id: `mod-${Date.now()}`,
+        level: 'info',
+        message: `Módulo /${targetId} aberto — ${lessonInfo.title}`,
+      },
+    ]);
+  };
 
   const handleAddBlock = (codeLine: string) => {
     setCode((prev) => {
@@ -81,6 +171,55 @@ export function App() {
   };
 
   const handleExecute = () => {
+    if (activeFolderId === 'planetaTerra') {
+      const result = evaluateGenesisLevelTwo(code, levelTwoStep);
+
+      if (result.hasError) {
+        soundEngine.playError();
+      } else if (result.nextStep === 6 || result.advanced) {
+        soundEngine.playSuccess();
+      } else {
+        soundEngine.playExecute();
+      }
+
+      setWorldState((prev) => ({
+        ...prev,
+        activeFolder: 'planetaTerra',
+        inspectActive: true,
+        focusedBody: 'Terra',
+        hasMoon: result.hasMoon,
+        earthAxisStable: result.earthAxisStable,
+        earthEra: result.earthEra,
+        earthTemperatureC: result.earthTemperatureC,
+        rainIntensity: result.rainIntensity,
+        cloudCover: result.cloudCover,
+        sunIntensity: result.sunIntensity,
+        oxygenLevel: result.oxygenLevel,
+        vegetationCoverage: result.vegetationCoverage,
+        hasOcean: result.hasOcean,
+        hasMicroLife: result.hasMicroLife,
+        hasMarineLife: result.hasMarineLife,
+        hasAmphibians: result.hasAmphibians,
+        hasHerbivoreDino: result.hasHerbivoreDino,
+        hasCarnivoreDino: result.hasCarnivoreDino,
+        dinosaursActive: result.dinosaursActive,
+      }));
+      setDiagnostics(result.diagnostics);
+      setHasError(result.hasError);
+      setLevelTwoStep(result.nextStep);
+      setFolders((prev) =>
+        prev.map((f) =>
+          f.id === 'planetaTerra'
+            ? { ...f, code, completed: result.nextStep === 6 }
+            : f,
+        ),
+      );
+
+      const timeStr = new Date().toLocaleTimeString('pt-BR');
+      setHistoryLogs((prev) => [`[${timeStr}] ${result.summaryLog}`, ...prev.slice(0, 19)]);
+      return;
+    }
+
     const result = evaluateGenesisLevelOne(code, lessonStep);
 
     if (result.hasError) {
@@ -121,7 +260,11 @@ export function App() {
 
     if (result.nextStep === 4) {
       setFolders((prev) =>
-        prev.map((f) => (f.id === 'sistemaSolar' ? { ...f, completed: true } : f)),
+        prev.map((f) => {
+          if (f.id === 'sistemaSolar') return { ...f, code, completed: true };
+          if (f.id === 'planetaTerra') return { ...f, locked: false };
+          return f;
+        }),
       );
     }
 
@@ -139,11 +282,16 @@ export function App() {
   };
 
   const handleSaveNew = (name: string) => {
+    const syncedFolders = folders.map((f) =>
+      f.id === activeFolderId ? { ...f, code } : f,
+    );
     const entry = createSaveEntry(name, {
       lessonStep,
+      levelTwoStep,
+      activeFolderId,
       code,
       worldState,
-      folders,
+      folders: syncedFolders,
       historyLogs,
     });
     const nextSaves = [entry, ...saves];
@@ -164,6 +312,8 @@ export function App() {
     soundEngine.playExecute();
     setCode(save.code);
     setLessonStep(save.lessonStep);
+    setLevelTwoStep(save.levelTwoStep ?? 1);
+    setActiveFolderId(save.activeFolderId ?? 'sistemaSolar');
     setWorldState(save.worldState);
     setFolders(save.folders);
     setHistoryLogs(save.historyLogs);
@@ -206,6 +356,8 @@ export function App() {
     if (label === 'DELETAR') {
       setCode(INITIAL_GENESIS_CODE);
       setLessonStep(1);
+      setLevelTwoStep(1);
+      setActiveFolderId('sistemaSolar');
       setWorldState(INITIAL_WORLD_STATE);
       setDiagnostics(INITIAL_DIAGNOSTICS);
       setHasError(false);
@@ -235,9 +387,20 @@ export function App() {
 
       <main className="ide-workspace">
         <CodeEditor
-          fileName="index.genesis (/sistemaSolar)"
+          fileName={`index.genesis (/${activeFolderId})`}
           code={code}
           lesson={currentLesson}
+          availableBlocks={availableBlocks}
+          nextLevelLabel={
+            activeFolderId === 'sistemaSolar' && lessonStep === 4
+              ? 'Ir para Nível 2: /planetaTerra →'
+              : undefined
+          }
+          onGoToNextLevel={
+            activeFolderId === 'sistemaSolar' && lessonStep === 4
+              ? () => handleSelectFolder('planetaTerra')
+              : undefined
+          }
           onAddBlock={handleAddBlock}
           onUndoBlock={handleUndoBlock}
           onRemoveLine={handleRemoveLine}
@@ -249,8 +412,19 @@ export function App() {
           aria-label="Esfera de telemetria planetária (arraste para girar a visão)"
           title="Arraste para mover a visão • Scroll para zoom • Duplo clique para centralizar"
         >
+          <button
+            type="button"
+            className={`mobile-touch-toggle ${horizonTouchExplore ? 'active' : ''}`}
+            onClick={() => {
+              soundEngine.playKeyClick();
+              setHorizonTouchExplore((v) => !v);
+            }}
+          >
+            {horizonTouchExplore ? 'ROLAR PÁGINA' : 'EXPLORAR'}
+          </button>
           <CanvasView
             worldState={worldState}
+            allowTouchPan={!isMobile || horizonTouchExplore}
             cursorStyle={draggingHorizon ? 'grabbing' : 'grab'}
             onCanvasMouseDown={(x, y) => {
               setDraggingHorizon(true);
@@ -295,8 +469,19 @@ export function App() {
           aria-label="Mapa de pixels ASCII (arraste para mover, scroll para zoom)"
           title="Arraste para mover • Scroll para zoom • Duplo clique para centralizar"
         >
+          <button
+            type="button"
+            className={`mobile-touch-toggle ${radarTouchExplore ? 'active' : ''}`}
+            onClick={() => {
+              soundEngine.playKeyClick();
+              setRadarTouchExplore((v) => !v);
+            }}
+          >
+            {radarTouchExplore ? 'ROLAR PÁGINA' : 'EXPLORAR'}
+          </button>
           <CanvasView
             worldState={worldState}
+            allowTouchPan={!isMobile || radarTouchExplore}
             cursorStyle={draggingRadar ? 'grabbing' : 'grab'}
             onCanvasMouseDown={(x, y) => {
               setDraggingRadar(true);
@@ -373,10 +558,7 @@ export function App() {
           <FoldersPanel
             folders={folders}
             activeFolder={activeFolderId}
-            onSelectFolder={(id) => {
-              soundEngine.playKeyClick();
-              setActiveFolderId(id);
-            }}
+            onSelectFolder={handleSelectFolder}
           />
         </div>
 
