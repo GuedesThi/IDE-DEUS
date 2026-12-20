@@ -1,5 +1,7 @@
+import { INITIAL_WORLD_STATE } from './initialWorld';
 import type { LevelOneStep } from './levelOne';
-import type { WorldFolder, WorldVisualState } from './types';
+import type { LevelTwoStep } from './levelTwo';
+import type { FolderId, WorldFolder, WorldVisualState } from './types';
 
 export interface WorldSaveData {
   version: 1;
@@ -7,6 +9,8 @@ export interface WorldSaveData {
   name: string;
   savedAt: string;
   lessonStep: LevelOneStep;
+  levelTwoStep?: LevelTwoStep;
+  activeFolderId?: FolderId;
   code: string;
   worldState: WorldVisualState;
   folders: WorldFolder[];
@@ -82,14 +86,23 @@ export function parseImportedSave(jsonText: string): WorldSaveData | null {
     const validStep: LevelOneStep =
       step === 1 || step === 2 || step === 3 || step === 4 ? step : 1;
 
+    const l2 = data.levelTwoStep;
+    const validLevelTwoStep: LevelTwoStep =
+      l2 === 1 || l2 === 2 || l2 === 3 || l2 === 4 || l2 === 5 || l2 === 6 ? l2 : 1;
+
+    const validFolderId: FolderId =
+      data.activeFolderId === 'planetaTerra' ? 'planetaTerra' : 'sistemaSolar';
+
     return {
       version: 1,
       id: `imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: typeof data.name === 'string' && data.name.trim() ? data.name.trim() : 'Mundo_Importado',
       savedAt: typeof data.savedAt === 'string' ? data.savedAt : new Date().toISOString(),
       lessonStep: validStep,
+      levelTwoStep: validLevelTwoStep,
+      activeFolderId: validFolderId,
       code: data.code,
-      worldState: data.worldState,
+      worldState: { ...INITIAL_WORLD_STATE, ...data.worldState },
       folders: data.folders,
       historyLogs: Array.isArray(data.historyLogs) ? data.historyLogs : [],
     };
