@@ -4,6 +4,7 @@ import type { WorldVisualState } from '../engine/types';
 interface CanvasViewProps {
   worldState: WorldVisualState;
   cursorStyle?: string;
+  allowTouchPan?: boolean;
   onCanvasMouseDown?: (x: number, y: number, width: number, height: number) => void;
   onCanvasMouseMove?: (
     x: number,
@@ -35,6 +36,7 @@ interface CanvasViewProps {
 export function CanvasView({
   worldState,
   cursorStyle = 'default',
+  allowTouchPan = true,
   onCanvasMouseDown,
   onCanvasMouseMove,
   onCanvasMouseUp,
@@ -110,7 +112,12 @@ export function CanvasView({
       className="canvas-fill"
       style={{
         cursor: cursorStyle,
-        touchAction: onCanvasMouseDown || onCanvasMouseMove ? 'none' : 'auto',
+        touchAction:
+          !allowTouchPan
+            ? 'pan-y'
+            : onCanvasMouseDown || onCanvasMouseMove
+              ? 'none'
+              : 'auto',
       }}
       onMouseDown={
         onCanvasMouseDown
@@ -139,7 +146,7 @@ export function CanvasView({
       onMouseUp={onCanvasMouseUp}
       onMouseLeave={onCanvasMouseLeave}
       onTouchStart={
-        onCanvasMouseDown
+        allowTouchPan && onCanvasMouseDown
           ? (e) => {
               const touch = e.touches[0];
               if (!touch) return;
@@ -153,7 +160,7 @@ export function CanvasView({
           : undefined
       }
       onTouchMove={
-        onCanvasMouseMove
+        allowTouchPan && onCanvasMouseMove
           ? (e) => {
               const touch = e.touches[0];
               if (!touch) return;
@@ -166,7 +173,7 @@ export function CanvasView({
             }
           : undefined
       }
-      onTouchEnd={onCanvasMouseUp}
+      onTouchEnd={allowTouchPan ? onCanvasMouseUp : undefined}
       onDoubleClick={onCanvasDoubleClick}
       onWheel={
         onCanvasWheel
