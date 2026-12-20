@@ -46,6 +46,165 @@ function getPlanetPalette(name: string): PlanetPalette {
   }
 }
 
+function drawEarthLifeHorizon(
+  ctx: CanvasRenderingContext2D,
+  radius: number,
+  pitchOffset: number,
+  state: WorldVisualState,
+  timeSec: number,
+): void {
+  const z = state.viewZoom;
+  const panX = -state.viewYaw * 1.6 * z;
+
+  // Coastal ocean band in the lower half when oceans exist
+  if (state.hasOcean) {
+    const seaTop = pitchOffset + radius * 0.34;
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.78)';
+    ctx.fillRect(-radius * 1.5, seaTop, radius * 3, radius * 1.5);
+
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-radius * 1.5, seaTop);
+    ctx.lineTo(radius * 1.5, seaTop);
+    ctx.stroke();
+
+    // Microbial stromatolites along shoreline
+    if (state.hasMicroLife) {
+      for (let i = -3; i <= 3; i++) {
+        const mx = panX * 0.6 + i * 26 * z;
+        const pulse = 0.6 + 0.4 * Math.sin(timeSec * 2.5 + i);
+        ctx.fillStyle = `rgba(39, 255, 107, ${(0.45 * pulse).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(mx, seaTop + 4 * z, 7 * z, 3 * z, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Swimming marine life (trilobites & fish) in the ocean band
+    if (state.hasMarineLife) {
+      for (let i = 0; i < 4; i++) {
+        const dir = i % 2 === 0 ? 1 : -1;
+        const fx =
+          ((((i * 55 + timeSec * 22 * dir + panX * 0.5) % (radius * 1.8)) + radius * 1.8) %
+            (radius * 1.8)) -
+          radius * 0.9;
+        const fy = seaTop + (14 + (i % 3) * 12) * z;
+        ctx.fillStyle = '#67e8f9';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(fx - dir * 4 * z, fy);
+        ctx.lineTo(fx - dir * 8 * z, fy - 2.5 * z);
+        ctx.lineTo(fx - dir * 8 * z, fy + 2.5 * z);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+
+  // Prehistoric ferns / forest silhouettes along horizon
+  if (state.vegetationCoverage > 0) {
+    const treeCount = Math.max(4, Math.round((state.vegetationCoverage / 100) * 10));
+    for (let i = 0; i < treeCount; i++) {
+      const tx = panX * 0.8 + ((i - treeCount / 2) * 24 + (i % 2) * 6) * z;
+      const ty = pitchOffset + 2 * z;
+      const th = (14 + (i % 3) * 5) * z;
+
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = Math.max(1.5, 2 * z);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx, ty - th);
+      ctx.stroke();
+
+      ctx.fillStyle = '#166534';
+      ctx.beginPath();
+      ctx.ellipse(tx, ty - th, 8 * z, 4 * z, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Early amphibians near shoreline
+  if (state.hasAmphibians) {
+    const ax = panX * 0.7 - 32 * z + Math.sin(timeSec * 0.9) * 6 * z;
+    const ay = pitchOffset + radius * 0.31;
+    ctx.fillStyle = '#84cc16';
+    ctx.beginPath();
+    ctx.ellipse(ax, ay, 6 * z, 2.6 * z, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ax + 5 * z, ay - 1.5 * z, 2.2 * z, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Brachiosaurus silhouette on horizon
+  if (state.hasHerbivoreDino) {
+    const bx = panX * 0.85 - 24 * z + Math.sin(timeSec * 0.35) * 4 * z;
+    const by = pitchOffset + radius * 0.18;
+    ctx.fillStyle = '#0f3d21';
+    ctx.strokeStyle = '#0f3d21';
+    // Body & legs
+    ctx.beginPath();
+    ctx.ellipse(bx, by - 7 * z, 11 * z, 6 * z, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, 2.6 * z);
+    ctx.beginPath();
+    ctx.moveTo(bx - 6 * z, by - 3 * z);
+    ctx.lineTo(bx - 6 * z, by + 5 * z);
+    ctx.moveTo(bx + 5 * z, by - 3 * z);
+    ctx.lineTo(bx + 5 * z, by + 5 * z);
+    // Tail & long neck
+    ctx.moveTo(bx - 9 * z, by - 6 * z);
+    ctx.lineTo(bx - 21 * z, by - 2 * z);
+    ctx.moveTo(bx + 8 * z, by - 10 * z);
+    ctx.lineTo(bx + 15 * z, by - 28 * z);
+    ctx.stroke();
+    // Head
+    ctx.beginPath();
+    ctx.ellipse(bx + 17 * z, by - 28 * z, 3.5 * z, 2 * z, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // T-Rex silhouette + distant pterosaurs
+  if (state.hasCarnivoreDino) {
+    const rx = panX * 0.85 + 32 * z - Math.sin(timeSec * 0.5) * 5 * z;
+    const ry = pitchOffset + radius * 0.22;
+    ctx.fillStyle = '#3b0a18';
+    ctx.strokeStyle = '#3b0a18';
+    // Torso
+    ctx.beginPath();
+    ctx.ellipse(rx, ry - 8 * z, 9 * z, 5.5 * z, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    // Legs & tail
+    ctx.lineWidth = Math.max(2, 2.6 * z);
+    ctx.beginPath();
+    ctx.moveTo(rx - 2 * z, ry - 4 * z);
+    ctx.lineTo(rx - 3 * z, ry + 5 * z);
+    ctx.moveTo(rx + 3 * z, ry - 4 * z);
+    ctx.lineTo(rx + 4 * z, ry + 5 * z);
+    ctx.moveTo(rx + 7 * z, ry - 6 * z);
+    ctx.lineTo(rx + 20 * z, ry - 9 * z);
+    ctx.stroke();
+    // Big head
+    ctx.beginPath();
+    ctx.ellipse(rx - 9 * z, ry - 15 * z, 6 * z, 3.5 * z, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Distant pterosaur in the sky
+    const px = (((timeSec * 18) % (radius * 1.6)) - radius * 0.8);
+    const py = pitchOffset - radius * 0.36 + Math.sin(timeSec * 3) * 3 * z;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(px - 7 * z, py + 2 * z);
+    ctx.lineTo(px, py - 2 * z);
+    ctx.lineTo(px + 7 * z, py + 2 * z);
+    ctx.stroke();
+  }
+}
+
 function drawDeepSpaceStars(
   ctx: CanvasRenderingContext2D,
   radius: number,
@@ -168,13 +327,78 @@ export function renderHorizonCanvas(
       ? getPlanetPalette(state.focusedBody)
       : null;
 
+  const isEarthFocused =
+    showPlanetHorizon &&
+    state.focusedBody !== null &&
+    state.focusedBody
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '') === 'terra';
+
   if (showPlanetHorizon && focusedPalette) {
+    let skyColor = focusedPalette.sky;
+    let groundColor = focusedPalette.ground;
+
+    if (isEarthFocused && state.activeFolder === 'planetaTerra') {
+      if (state.earthEra === 'primordial' || (state.earthEra === 'hadeano' && !state.hasOcean)) {
+        skyColor = '#2a120a';
+        groundColor = '#7c2d12';
+      } else if (state.earthEra === 'hadeano') {
+        skyColor = '#334155';
+        groundColor = '#0369a1';
+      } else if (state.earthEra === 'proterozoico') {
+        skyColor = '#0284c7';
+        groundColor = '#0e7490';
+      } else if (state.earthEra === 'paleozoico') {
+        skyColor = '#00b4d8';
+        groundColor = '#15803d';
+      } else if (state.earthEra === 'mesozoico') {
+        skyColor = '#0ea5e9';
+        groundColor = '#22c55e';
+      }
+    }
+
     // Planetary horizon using the focused planet's real colors
-    ctx.fillStyle = focusedPalette.sky;
+    ctx.fillStyle = skyColor;
     ctx.fillRect(-radius * 1.5, -radius * 1.5, radius * 3, radius * 1.5 + pitchOffset);
 
-    ctx.fillStyle = focusedPalette.ground;
+    ctx.fillStyle = groundColor;
     ctx.fillRect(-radius * 1.5, pitchOffset, radius * 3, radius * 1.5);
+
+    // Draw Moon in Earth's sky when created
+    if (isEarthFocused && state.hasMoon) {
+      const moonX = radius * 0.42 - state.viewYaw * 1.8 * state.viewZoom;
+      const moonY = (pitchOffset - radius * 0.56 - state.viewPitch * 1.8) * state.viewZoom;
+      const moonR = Math.max(6, radius * 0.11 * state.viewZoom);
+      ctx.fillStyle = '#e5e7eb';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#9ca3af';
+      ctx.beginPath();
+      ctx.arc(moonX - moonR * 0.25, moonY - moonR * 0.15, moonR * 0.22, 0, Math.PI * 2);
+      ctx.arc(moonX + moonR * 0.22, moonY + moonR * 0.24, moonR * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Animated rain during Hadean/Arquean storms
+    if (isEarthFocused && state.rainIntensity >= 30) {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.lineWidth = 1;
+      const dropCount = Math.min(48, Math.floor(state.rainIntensity * 0.45));
+      for (let i = 0; i < dropCount; i++) {
+        const rx = (((i * 73 + timeSec * 90) % (radius * 2)) - radius);
+        const ry = (((i * 47 + timeSec * 220) % (radius * 2)) - radius);
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 3, ry + 10);
+        ctx.stroke();
+      }
+    }
+
+    if (isEarthFocused) {
+      drawEarthLifeHorizon(ctx, radius, pitchOffset, state, timeSec);
+    }
   } else {
     // Deep space darkness + subtle distant star specks
     ctx.fillStyle = '#040408';
@@ -246,6 +470,30 @@ export function renderHorizonCanvas(
       ctx.arc(px + pr * 0.3, py + pr * 0.22, pr * 0.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // Show Moon orbiting Earth in the general Solar System overview
+      const isEarthOverview =
+        planet.name
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '') === 'terra';
+      if (isEarthOverview && state.hasMoon) {
+        const moonOrbitR = pr + Math.max(6, 7 * zoom);
+        const moonAngle = timeSec * 1.9;
+        const mx = px + Math.cos(moonAngle) * moonOrbitR;
+        const my = py + Math.sin(moonAngle) * moonOrbitR;
+
+        ctx.strokeStyle = 'rgba(209, 213, 219, 0.45)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(px, py, moonOrbitR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e5e7eb';
+        ctx.beginPath();
+        ctx.arc(mx, my, Math.max(1.8, pr * 0.36), 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
   }
 

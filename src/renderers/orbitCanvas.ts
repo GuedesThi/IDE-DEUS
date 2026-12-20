@@ -207,6 +207,30 @@ export function renderOrbitCanvas(
     ctx.arc(px, py, planet.radiusPx, 0, Math.PI * 2);
     ctx.fill();
 
+    // Draw the Moon orbiting Earth when created in Level 2
+    const isEarth =
+      planet.name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') === 'terra';
+    if (isEarth && state.hasMoon) {
+      const moonOrbitR = planet.radiusPx + 11;
+      const moonAngle = timeSec * 1.9;
+      const mx = px + Math.cos(moonAngle) * moonOrbitR;
+      const my = py + Math.sin(moonAngle) * moonOrbitR * 0.72;
+
+      ctx.strokeStyle = 'rgba(200, 214, 229, 0.35)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(px, py, moonOrbitR, moonOrbitR * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#d1d5db';
+      ctx.beginPath();
+      ctx.arc(mx, my, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     if (isFocused) {
       ctx.strokeStyle = '#00c4c7';
       ctx.lineWidth = 1.6;
