@@ -33,7 +33,8 @@ export const LEVEL_ONE_LESSONS: Record<LevelOneStep, LessonInfo> = {
   4: {
     step: 4,
     title: 'Nível 1 Concluído: Sistema Solar Formado!',
-    instruction: 'Todos os 8 planetas estão em órbita ao redor do Sol. Próximos níveis em breve!',
+    instruction:
+      'Todos os 8 planetas estão em órbita! Acesse /planetaTerra para iniciar o Nível 2.',
   },
 };
 

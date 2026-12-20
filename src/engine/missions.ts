@@ -23,6 +23,12 @@ export const MISSIONS: Record<FolderId, MissionDefinition> = {
     objective: 'Ajuste a distância da Terra para 1.00 UA (entre 0.95 e 1.05 UA) e defina orbita: estavel.',
     hint: 'No bloco terra { ... }, altere distancia para 1.00 UA e orbita para estavel.',
   },
+  planetaTerra: {
+    folderId: 'planetaTerra',
+    title: 'Nível 2: Evolução da Terra',
+    objective: 'Crie a Lua e guie a Terra da Era Hadeana até a Era dos Dinossauros.',
+    hint: 'Siga as 5 etapas em /planetaTerra usando os blocos index.genesis.',
+  },
   clima: {
     folderId: 'clima',
     title: 'Missão 2: Ciclo da Chuva',
